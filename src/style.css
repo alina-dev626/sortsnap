@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f7f4;color:#1f2937}
+main{max-width:680px;margin:0 auto;padding:28px 18px 40px}
+header{text-align:center}h1{font-size:42px;margin:0}header p{color:#4b5563;line-height:1.5}
+form{display:flex;gap:8px;margin:20px 0 12px}input{flex:1;padding:13px 16px;font-size:16px;border:2px solid #d1d5db;border-radius:12px}
+form button{padding:13px 22px;font-size:16px;font-weight:700;border:0;border-radius:12px;background:#16a34a;color:#fff;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+.chips button{padding:7px 13px;border:1px solid #d1d5db;background:#fff;border-radius:999px;cursor:pointer;font-size:14px}
+.chips button:hover{border-color:#16a34a;color:#16a34a}
+.stage{min-height:300px}
+.verdict{background:#fff;border:3px solid;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.verdict-head{display:flex;align-items:center;gap:14px;color:#fff;padding:18px 20px}
+.verdict-icon{font-size:38px}.verdict-item{font-size:24px;font-weight:800}.verdict-bin{font-size:17px;opacity:.95}
+.verdict-conf{margin-left:auto;text-align:center;font-size:26px;font-weight:800}.verdict-conf small{display:block;font-size:11px;font-weight:600;opacity:.85}
+.verdict-why{padding:16px 20px 4px;font-size:16px;line-height:1.55;margin:0}
+.verdict-steps{list-style:none;padding:10px 20px;margin:0}
+.verdict-steps li{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #f0f0ea;font-size:15px}
+.verdict-steps li span{flex:none;width:26px;height:26px;border-radius:50%;background:#eef2e6;display:grid;place-items:center;font-weight:700;font-size:13px}
+.verdict-trap{margin:6px 20px 20px;background:#fef3c7;border-radius:12px;padding:13px 15px;font-size:15px;line-height:1.5}
+.code-toggle{display:block;margin:22px auto 0;background:none;border:0;color:#2563eb;font-size:15px;cursor:pointer;text-decoration:underline}
+.code-box{background:#111827;color:#e5e7eb;border-radius:14px;padding:16px 18px;margin-top:14px}
+.code-box h3{margin:8px 0;font-size:14px;color:#93c5fd}.code-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;margin:0 0 14px}
+.code-box .prompt{color:#9ca3af}
+footer{text-align:center;color:#9ca3af;font-size:13px;margin-top:28px}
+@media(max-width:480px){h1{font-size:34px}.verdict-item{font-size:20px}}
