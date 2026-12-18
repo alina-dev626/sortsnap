@@ -48,9 +48,12 @@ const Verdict = defineComponent({
 
 const library = createLibrary({ components: [Verdict], root: 'Verdict' })
 
-/* ---------- Local knowledge base -> OpenUI Lang ----------
-   In production this string comes from a model via OpenUI Gateway
-   (system prompt = library.prompt(...)); the renderer is identical. */
+/* ---------- Offline fallback only ----------
+   Primary path: a real LLM generates the OpenUI Lang. The frontend sends
+   library.prompt() as the system prompt to our Cloudflare Worker proxy,
+   which holds the Thesys key server-side and streams the model's Lang
+   back. This local rulebook is used ONLY when the live call fails, and
+   the UI labels it as an offline fallback. */
 const KB = [
   [/banana|apple core|orange peel|fruit|vegetable|coffee grounds|tea leaves|eggshell|香蕉|果皮|咖啡渣|蛋壳/i, 'Kitchen', 98, 'It rots fast and composts well — food waste, not recycling.', ['Drain any liquid', 'Remove stickers and rubber bands', 'Drop it in loose, no plastic bag'], 'Bagging it in plastic — the whole bag gets rejected.'],
   [/battery|batteries|电池/i, 'Hazardous', 99, 'Batteries leak heavy metals and can ignite in compactor trucks.', ['Tape the terminals', 'Keep dry, store upright', 'Take to a battery collection box'], 'Tossing it in residual waste — a top cause of truck fires.'],
@@ -80,47 +83,86 @@ function toLang(item) {
 
 const PRESETS = ['Banana peel', 'AA battery', 'Greasy pizza box', 'Plastic bottle', 'Expired medicine', 'Broken mug', 'Old phone charger', 'Coffee grounds']
 
+const SORT_API = import.meta.env.VITE_SORT_API_URL || 'https://sortsnap-proxy.workers.dev/api/sort'
+
 function App() {
   const [input, setInput] = useState('')
-  const [lang, setLang] = useState(() => toLang('Greasy pizza box'))
+  const [lang, setLang] = useState('')
   const [shown, setShown] = useState('')
   const [streaming, setStreaming] = useState(false)
+  const [source, setSource] = useState('live') // 'live' | 'fallback'
   const [showCode, setShowCode] = useState(false)
-  const timer = useRef(null)
+  const abortRef = useRef(null)
 
-  const ask = (item) => {
+  const systemPrompt = useMemo(() => {
+    try {
+      return library.prompt({
+        preamble: 'You are SortSnap, a waste-sorting assistant. Answer only with a Verdict screen. ' +
+          'Give exactly 3 preparation steps and one common mistake to avoid. ' +
+          'Use common municipal sorting guidance; if unsure, lower the confidence instead of guessing.',
+      })
+    } catch { return '' }
+  }, [])
+
+  const ask = async (item) => {
     const clean = item.trim()
-    if (!clean) return
-    setLang(toLang(clean[0].toUpperCase() + clean.slice(1)))
+    if (!clean || streaming) return
+    abortRef.current?.abort()
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
+    setStreaming(true); setShown(''); setLang(''); setSource('live')
+    try {
+      const res = await fetch(SORT_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item: clean, systemPrompt }),
+        signal: ctrl.signal,
+      })
+      if (!res.ok || !res.body) throw new Error(`proxy ${res.status}`)
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buf = ''; let acc = ''
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buf += decoder.decode(value, { stream: true })
+        const lines = buf.split('\n'); buf = lines.pop()
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue
+          const data = line.slice(5).trim()
+          if (data === '[DONE]') continue
+          try {
+            const delta = JSON.parse(data).choices?.[0]?.delta?.content || ''
+            if (delta) { acc += delta; setShown(acc) }
+          } catch { /* partial SSE frame */ }
+        }
+      }
+      if (!acc.includes('Verdict')) throw new Error('model returned no Verdict Lang')
+      setLang(acc)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      // Live model unreachable -> clearly-labelled offline fallback.
+      const fb = toLang(clean[0].toUpperCase() + clean.slice(1))
+      setSource('fallback'); setLang(fb); setShown(fb)
+    } finally {
+      if (!ctrl.signal.aborted) setStreaming(false)
+    }
   }
 
-  useEffect(() => {
-    clearInterval(timer.current)
-    setShown(''); setStreaming(true)
-    let i = 0
-    timer.current = setInterval(() => {
-      i += 6
-      setShown(lang.slice(0, i))
-      if (i >= lang.length) { clearInterval(timer.current); setStreaming(false) }
-    }, 16)
-    return () => clearInterval(timer.current)
-  }, [lang])
-
-  const promptPreview = useMemo(() => {
-    try { return library.prompt({ preamble: 'You are SortSnap, a waste-sorting assistant. Answer only with a Verdict screen.' }) } catch { return '' }
-  }, [])
+  useEffect(() => { ask('Greasy pizza box') }, []) // eslint-disable-line
 
   return (
     <main>
       <header>
         <h1>🗑️ SortSnap</h1>
         <p>Which bin? Answered as a <b>screen</b>, not a paragraph.<br />
-        <small>Powered by OpenUI Lang — the answer streams in as a real interface.</small></p>
+        <small>Powered by OpenUI Lang — a live LLM streams the answer in as a real interface.</small></p>
+        <p className="source-badge">{streaming ? '⏳ Asking the model…' : source === 'live' ? '🟢 Live model answer' : '🟠 Offline fallback (model unreachable — local rulebook)'}</p>
       </header>
 
       <form onSubmit={(e) => { e.preventDefault(); ask(input) }}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type an item… e.g. greasy pizza box" aria-label="Item to sort" />
-        <button type="submit">Sort it</button>
+        <button type="submit" disabled={streaming}>{streaming ? 'Sorting…' : 'Sort it'}</button>
       </form>
 
       <div className="chips">
@@ -140,7 +182,7 @@ function App() {
           <h3>Model output (OpenUI Lang)</h3>
           <pre>{lang}</pre>
           <h3>System prompt generated from the component library</h3>
-          <pre className="prompt">{String(promptPreview).slice(0, 1200)}…</pre>
+          <pre className="prompt">{String(systemPrompt).slice(0, 1200)}…</pre>
         </div>
       )}
       <footer>Built for Burn The Chat · Application track · Rules follow common municipal sorting guidance; local rules vary.</footer>
