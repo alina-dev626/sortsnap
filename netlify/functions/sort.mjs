@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
-const MODEL = "google/gemini-3.6-flash-free";
+const MODEL = "anthropic/claude-haiku-4.5-free";
 
 function cors(origin) {
   const ok = ALLOWED_ORIGINS.includes(origin);
