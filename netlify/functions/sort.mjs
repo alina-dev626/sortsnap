@@ -1,8 +1,9 @@
 // SortSnap proxy - Netlify Functions port of worker/src/index.js (Cloudflare).
-// POST /api/sort { system, user } -> streams Thesys chat completion (OpenUI Lang).
+// POST /api/sort { item, systemPrompt } -> streams Thesys chat completion (OpenUI Lang).
 // The Thesys key lives in the THESYS_API_KEY environment variable.
 const ALLOWED_ORIGINS = [
   "https://alina-dev626.github.io",
+  "https://sortsnap-proxy.netlify.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
@@ -30,18 +31,21 @@ export default async (request) => {
   if (!key) return Response.json({ error: "THESYS_API_KEY not set" }, { status: 500, headers });
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: "bad json" }, { status: 400, headers }); }
-  const system = String(body.system || "").slice(0, 20000);
-  const user = String(body.user || "").slice(0, 2000);
-  if (!system || !user) return Response.json({ error: "system and user required" }, { status: 400, headers });
+  const item = String(body.item || "").slice(0, 200);
+  const systemPrompt = String(body.systemPrompt || "").slice(0, 20000);
+  if (!item || !systemPrompt.includes("Verdict")) {
+    return Response.json({ error: "item and systemPrompt required" }, { status: 400, headers });
+  }
   const upstream = await fetch("https://api.thesys.dev/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({
       model: MODEL,
       stream: true,
+      temperature: 0.2,
       messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
+        { role: "system", content: systemPrompt },
+        { role: "user", content: item },
       ],
     }),
   });
