@@ -49,8 +49,10 @@ export default async (request) => {
       ],
     }),
   });
+  console.log("thesys upstream status", upstream.status, "key length", key.length);
   if (!upstream.ok || !upstream.body) {
     const text = await upstream.text().catch(() => "");
+    console.log("thesys upstream error", text.slice(0, 500));
     return Response.json({ error: "thesys " + upstream.status, detail: text.slice(0, 500) }, { status: 502, headers });
   }
   return new Response(upstream.body, {
