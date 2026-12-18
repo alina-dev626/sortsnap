@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-flash-latest";
 
 function cors(origin) {
   const ok = ALLOWED_ORIGINS.includes(origin);
