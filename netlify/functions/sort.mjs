@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
-const MODEL = "anthropic/claude-haiku-4.5-free";
+const MODEL = "gemini-2.5-flash";
 
 function cors(origin) {
   const ok = ALLOWED_ORIGINS.includes(origin);
@@ -27,7 +27,7 @@ export default async (request) => {
   if (url.pathname !== "/api/sort" || request.method !== "POST") {
     return Response.json({ error: "POST /api/sort only" }, { status: 404, headers });
   }
-  const key = process.env.THESYS_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) return Response.json({ error: "THESYS_API_KEY not set" }, { status: 500, headers });
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: "bad json" }, { status: 400, headers }); }
@@ -36,7 +36,7 @@ export default async (request) => {
   if (!item || !systemPrompt.includes("Verdict")) {
     return Response.json({ error: "item and systemPrompt required" }, { status: 400, headers });
   }
-  const upstream = await fetch("https://api.thesys.dev/v1/chat/completions", {
+  const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({
