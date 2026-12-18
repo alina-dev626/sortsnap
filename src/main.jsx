@@ -50,7 +50,7 @@ const library = createLibrary({ components: [Verdict], root: 'Verdict' })
 
 /* ---------- Offline fallback only ----------
    Primary path: a real LLM generates the OpenUI Lang. The frontend sends
-   library.prompt() as the system prompt to our Cloudflare Worker proxy,
+   library.prompt() as the system prompt to our Netlify Functions proxy,
    which holds the Thesys key server-side and streams the model's Lang
    back. This local rulebook is used ONLY when the live call fails, and
    the UI labels it as an offline fallback. */
@@ -83,7 +83,7 @@ function toLang(item) {
 
 const PRESETS = ['Banana peel', 'AA battery', 'Greasy pizza box', 'Plastic bottle', 'Expired medicine', 'Broken mug', 'Old phone charger', 'Coffee grounds']
 
-const SORT_API = import.meta.env.VITE_SORT_API_URL || 'https://sortsnap-proxy.workers.dev/api/sort'
+const SORT_API = import.meta.env.VITE_SORT_API_URL || 'https://sortsnap-proxy.netlify.app/api/sort'
 
 function App() {
   const [input, setInput] = useState('')
